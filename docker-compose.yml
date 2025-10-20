@@ -1,0 +1,47 @@
+# docker-compose.yml
+version: '3.8'
+
+services:
+  # MySQL 数据库服务
+  db:
+    image: mysql:8.0
+    container_name: wordpress_db
+    # 重启策略：除非手动停止，否则总是重启容器
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: my_secret_root_password  # 请修改这个密码！
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wordpress_user
+      MYSQL_PASSWORD: wordpress_password            # 请修改这个密码！
+    volumes:
+      - db_data:/var/lib/mysql  # 将数据库数据持久化到卷，避免容器删除后数据丢失
+    networks:
+      - blog-network
+
+  # WordPress 应用服务
+  wordpress:
+    depends_on:
+      - db
+    image: wordpress:latest
+    container_name: wordpress_app
+    restart: unless-stopped
+    ports:
+      - "80:80"  # 将虚拟机的80端口映射到容器的80端口
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_USER: wordpress_user
+      WORDPRESS_DB_PASSWORD: wordpress_password    # 与上面设置的密码一致
+      WORDPRESS_DB_NAME: wordpress
+    volumes:
+      - wp_data:/var/www/html  # 持久化 WordPress 文件（主题、插件等）
+    networks:
+      - blog-network
+
+# 定义网络和卷
+volumes:
+  db_data:
+  wp_data:
+
+networks:
+  blog-network:
+    driver: bridge
